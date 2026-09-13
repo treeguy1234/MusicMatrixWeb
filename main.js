@@ -134,7 +134,7 @@ function fillSlot(slot, targetChip) {
     slot.appendChild(img);
     slot.classList.add("filled");
 
-    bindShortcut(targetChip, slot, slotIndex, wasAlrBLOeadyFilled);
+    bindShortcut(targetChip, slot, slotIndex, wasAlreadyFilled);
 }
 
 function bindShortcut(targetChip, slot, index, wasAlreadyFilled = false) {
