@@ -1,22 +1,27 @@
 var MusicMatixINOTemplate = 
-`#include <Keyboard.h>
+`var mainCPPTemplate = 
+#include "config.h"
+#include "USB.h"
+#include "USBHIDKeyboard.h"
+#include "esp32-hal-tinyusb.h"
 
-void sendShortcut(int index);
-void releaseShortcut(int index);
+USBHIDKeyboard Keyboard;
 
-const int rowPins[] = { A0, A1, A2, A3 };
-const int columnPins[] = { 2, 3, 4, 5, 6, 7, 8, 9 };
+void setBitmaskValueAtIndex(uint32_t& bitmask, size_t index, bool value); //A function to do bitmask indexing tasks for you
+size_t getBitmaskIndexFromCoords(size_t i, size_t j); //A function that returns the index of the bitmask that should be written/read to from two coords.
+void enterDownloadMode(void); //A fuction that puts the ESP32-S3 into boot mode so it can download code faster
 
-int rowNum = sizeof(rowPins) / sizeof(rowPins[0]);
-int columnNum = sizeof(columnPins) / sizeof(columnPins[0]);
+const uint8_t rowPins[] = { 9, 10, 11, 6 }; //An array storing the GPIO pin numbers for each row
+const uint8_t columnPins[] = { 12, 13, 8, 7, 1, 2, 4, 5 }; //An array storing the GPIO pin numbers for each column
 
-uint32_t currentState = 0;
-uint32_t previousState = 0;
-uint32_t rawState = 0;
-uint32_t stableState = 0;
+const size_t rowPinLength = sizeof(rowPins) / sizeof(rowPins[0]); //The length of rowPins[]
+const size_t columnPinLength = sizeof(columnPins) / sizeof(columnPins[0]); //The length of columnPins[]
 
-const unsigned long debounceMs = 10;
-unsigned long lastChangeTime[32] = {0};
+uint32_t stableClick = 0; //The current status of all the "stable" buttons in each frame
+uint32_t previousStableClick = 0; //The previous status of all of the "stable" buttons in the frame
+uint32_t previousFrameClick = 0; //The previous status of all of the buttons in the frame
+
+unsigned int lastMillis = 0; //The last value of millis() that had action
 
 const uint8_t shortcuts[32][3] = {
   { R1C1,  R1C2,  R1C3  },
@@ -53,67 +58,91 @@ const uint8_t shortcuts[32][3] = {
   { R32C1, R32C2, R32C3 },
 };
 
-void setup() {
-  delay(3000);
-  Keyboard.begin(KeyboardLayout_en_US);
 
-  for (int i = 0; i < rowNum; i++) {
+uint8_t boundKeys[256] = {};
+
+void setup() {
+  for (size_t i = 0; i < rowPinLength; i++) {
     pinMode(rowPins[i], OUTPUT);
     digitalWrite(rowPins[i], HIGH);
   }
 
-  for (int i = 0; i < columnNum; i++) {
+  for (size_t i = 0; i < columnPinLength; i++) {
     pinMode(columnPins[i], INPUT_PULLUP);
   }
+
+  digitalWrite(rowPins[0], LOW);
+  delay(5);
+  if (digitalRead(columnPins[0]) == LOW) {
+    enterDownloadMode();
+  } else {
+    digitalWrite(rowPins[0], HIGH);
+  }
+  Keyboard.begin();
+  USB.begin();
 }
 
 void loop() {
-  for (int r = 0; r < rowNum; r++) {
-    digitalWrite(rowPins[r], LOW);
-    delayMicroseconds(5);
+  unsigned int currentMillis = millis();
+  if (currentMillis - lastMillis >= BUTTON_SAMPLE_RATE_MS) {
+    uint32_t frameClick = 0;
 
-    for (int c = 0; c < columnNum; c++) {
-      int keyIndex = r * columnNum + c;
-      bool pressed = !digitalRead(columnPins[c]);
-      bool wasPressed = bitRead(rawState, keyIndex);
-      if (pressed != wasPressed) {
-        lastChangeTime[keyIndex] = millis();
-        bitWrite(rawState, keyIndex, pressed);
+    for (size_t i = 0; i < rowPinLength; i++) {
+      digitalWrite(rowPins[i], LOW);
+      delayMicroseconds(4);
+      for (size_t j = 0; j < columnPinLength; j++) {
+        if (digitalRead(columnPins[j]) == LOW) {
+          setBitmaskValueAtIndex(frameClick, getBitmaskIndexFromCoords(i, j), 0b1);
+        }
       }
-      if (millis() - lastChangeTime[keyIndex] > debounceMs) {
-        bitWrite(stableState, keyIndex, pressed);
-      }
+      digitalWrite(rowPins[i], HIGH);
     }
-    digitalWrite(rowPins[r], HIGH);
-  }
-  uint32_t pressedEvents  = stableState & ~previousState;
-  uint32_t releasedEvents = ~stableState & previousState;
-  previousState = stableState;
+    lastMillis = currentMillis;
 
-  for (int i = 0; i < rowNum * columnNum; i++) {
-    if(bitRead(pressedEvents, i) == 1) {
-      sendShortcut(i);
-    }
-    if(bitRead(releasedEvents, i) == 1) {
-      releaseShortcut(i);
+    previousStableClick = stableClick;
+    uint32_t frameChangesPress = ~(frameClick ^ previousFrameClick);
+    stableClick = (previousStableClick & (~frameChangesPress)) | (frameClick & frameChangesPress);
+    uint32_t stableFrameChanges = stableClick ^ previousStableClick;
+    uint32_t stableFrameChangesPress = stableFrameChanges & stableClick;
+    uint32_t stableFrameChangesDepress = stableFrameChanges & (~stableClick);
+
+    previousFrameClick = frameClick;
+
+    for (size_t i = 0; i < rowPinLength * columnPinLength; ++i) {
+      if (stableFrameChangesPress & (1U << i)) {
+        for (size_t j = 0; j < MAX_SHORTCUT_LENGTH; j++) {
+          if (shortcuts[i][j] != 0) {
+            boundKeys[shortcuts[i][j]]++;
+            if (boundKeys[shortcuts[i][j]] == 1) {
+              Keyboard.press(shortcuts[i][j]);
+            }
+          }
+        }
+      }
+      if (stableFrameChangesDepress & (1U << i)) {
+        for (size_t j = 0; j < MAX_SHORTCUT_LENGTH; j++) {
+          if (boundKeys[shortcuts[i][j]] > 0) {
+            boundKeys[shortcuts[i][j]]--;
+          }
+          if (boundKeys[shortcuts[i][j]] == 0) {
+            Keyboard.release(shortcuts[i][j]);
+          }
+        }
+      }
     }
   }
 }
 
-void sendShortcut(int index) {
-  for (int i = 0; i < 3; i++) {
-    if (shortcuts[index][i] != 0) {
-      Keyboard.press(shortcuts[index][i]);
-    }
-  }
+void setBitmaskValueAtIndex(uint32_t& bitmask, size_t index, bool value) {
+  bitmask = (bitmask & ~(0b1u << index)) | (static_cast<uint32_t>(value) << index);
 }
 
-void releaseShortcut(int index) {
-  for (int i = 0; i < 3; i++) {
-    if (shortcuts[index][i] != 0) {
-      Keyboard.release(shortcuts[index][i]);
-    }
-  }
+size_t getBitmaskIndexFromCoords(size_t i, size_t j) {
+  return ((i * columnPinLength) + j);
+}
+
+void enterDownloadMode(void) {
+  usb_persist_restart(RESTART_BOOTLOADER);
 }`;
 
 var MusicMatrixINO = MusicMatixINOTemplate;
