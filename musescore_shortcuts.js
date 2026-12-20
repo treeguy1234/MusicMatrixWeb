@@ -154,6 +154,7 @@ const shortcuts = {
     { title: "Full Screen", description: "Toggle full screen mode", shortkey1: "F11", shortkey2: "", shortkey3: "", icon: "./Icons/MuseScore/Fullscreen.svg" },
     { title: "Ctrl", description: "Press the Ctrl (Controll) key", shortkey1: "Ctrl", shortkey2: "", shortkey3: "", icon: null },
     { title: "Shift", description: "Press the Shift key", shortkey1: "Shift", shortkey2: "", shortkey3: "", icon: null },
+    { title: "Alt", description: "Press the Alt key", shortkey1: "Alt", shortkey2: "", shortkey3: "", icon: null },
   ],
 
   "Score Elements & Notation": [

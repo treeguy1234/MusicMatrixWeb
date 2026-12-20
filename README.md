@@ -78,6 +78,7 @@ Hardware design files and firmware live in a separate repo (I'm still making it)
 -   [ ] Touch-screen compatibility
 -   [ ] Import/export layout presets as shareable JSON
 -   [ ] Add your own shortcuts
+-   [ ] Add support for Apple Command Key
 
 
 ## Contributing
