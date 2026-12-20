@@ -424,6 +424,7 @@ document.getElementById("chipStatus").addEventListener("click", function () {
 });
 
 document.addEventListener("keydown", (event) => {
+    if (document.getElementById("engraverDialog").open) return;
     if (event.ctrlKey && event.key === "k") {
         event.preventDefault();
         document.getElementById("search").focus();
@@ -456,3 +457,150 @@ exportZIPButton.addEventListener("click", function () {
 
 buildShortcutChips(shortcuts);
 checkIfCanExport();
+
+// Keycap engraver: native modal, no npm or additional imports.
+function setupKeycapEngraver() {
+    const dialog = document.getElementById("engraverDialog");
+    const openButton = document.getElementById("openEngraverButton");
+    const closeButton = document.getElementById("closeEngraverButton");
+    const form = document.getElementById("engraverForm");
+    const iconSelect = document.getElementById("engraverIcon");
+    const svgInput = document.getElementById("engraverSVG");
+    const depthInput = document.getElementById("engraverDepth");
+    const darkMask = document.getElementById("engraverDarkMask");
+    const preview = document.getElementById("engraverPreview");
+    const placeholder = document.getElementById("engraverPlaceholder");
+    const status = document.getElementById("engraverStatus");
+    const generateButton = document.getElementById("generateEngravingButton");
+
+    let blankKeyPromise;
+    let previewURL;
+    let job = 0;
+
+    async function fetchBlob(path) {
+        const response = await fetch(path);
+        if (!response.ok) throw new Error("Could not load " + path + " (" + response.status + ")");
+        return response.blob();
+    }
+
+    function getBlankKey() {
+        // Cache only successful loads so a temporary network error can be retried.
+        if (!blankKeyPromise) {
+            blankKeyPromise = fetchBlob("./Models/Blank Key.stl").catch(error => {
+                blankKeyPromise = undefined;
+                throw error;
+            });
+        }
+        return blankKeyPromise;
+    }
+
+    function setStatus(message, kind = "") {
+        status.textContent = message;
+        status.dataset.kind = kind;
+    }
+
+    function refreshPreview() {
+        if (previewURL) URL.revokeObjectURL(previewURL);
+        previewURL = undefined;
+        const uploaded = svgInput.files[0];
+        if (uploaded) previewURL = URL.createObjectURL(uploaded);
+        const src = previewURL || iconSelect.value;
+        preview.hidden = !src;
+        placeholder.hidden = !!src;
+        if (src) preview.src = src;
+        else preview.removeAttribute("src");
+    }
+
+    function refreshIcons() {
+        const previous = iconSelect.value;
+        iconSelect.replaceChildren(new Option("Choose an assigned icon", ""));
+        // Read the current pad assignments each time the popup opens.
+        for (let i = 0; i < 32; i++) {
+            const shortcut = getShortcutByIndex(i);
+            if (shortcut && shortcut.icon && /[.]svg(?:[?#].*)?$/i.test(shortcut.icon)) {
+                iconSelect.add(new Option("S" + i + " — " + shortcut.name, shortcut.icon));
+            }
+        }
+        if ([...iconSelect.options].some(option => option.value === previous)) {
+            iconSelect.value = previous;
+        }
+    }
+
+    openButton.addEventListener("click", () => {
+        refreshIcons();
+        refreshPreview();
+        generateButton.disabled = false;
+        setStatus("");
+        dialog.showModal();
+    });
+
+    // Native dialog disables interaction with the page behind it. Override
+    // Escape dismissal, and do not add a backdrop click-to-close handler.
+    dialog.addEventListener("cancel", event => event.preventDefault());
+    closeButton.addEventListener("click", () => dialog.close());
+    dialog.addEventListener("close", () => {
+        job++;
+        if (previewURL) URL.revokeObjectURL(previewURL);
+        previewURL = undefined;
+    });
+
+    iconSelect.addEventListener("change", () => {
+        svgInput.value = "";
+        refreshPreview();
+        setStatus("");
+    });
+    svgInput.addEventListener("change", () => {
+        if (svgInput.files.length) iconSelect.value = "";
+        refreshPreview();
+        setStatus("");
+    });
+
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+        const depth = Number(depthInput.value);
+        const uploaded = svgInput.files[0];
+        const iconPath = iconSelect.value;
+        if (!uploaded && !iconPath) {
+            setStatus("Choose an assigned icon or upload an SVG first.", "error");
+            return;
+        }
+        if (!Number.isFinite(depth) || depth <= 0 || depth >= 3) {
+            setStatus("Depth must be greater than 0 and less than 3 mm.", "error");
+            return;
+        }
+        if (typeof window.engraveKeycap !== "function") {
+            setStatus("The engraving engine is missing. Check engraveKeycap.standalone.js.", "error");
+            return;
+        }
+        const currentJob = ++job;
+        generateButton.disabled = true;
+        setStatus("Generating keycap…");
+        try {
+            const [stl, svg] = await Promise.all([
+                getBlankKey(),
+                uploaded || fetchBlob(iconPath)
+            ]);
+            if (currentJob !== job || !dialog.open) return;
+            // Yield to the browser to display the status before geometry work.
+            await new Promise(resolve => setTimeout(resolve, 30));
+            if (currentJob !== job || !dialog.open) return;
+            const result = await window.engraveKeycap(stl, svg, {
+                depth,
+                mask: darkMask.checked ? "dark" : "alpha"
+            });
+            if (currentJob !== job || !dialog.open) return;
+            const sourceName = uploaded ? uploaded.name : iconPath.split("/").pop();
+            const name = sourceName.replace(/[.]svg(?:[?#].*)?$/i, "").replace(/[^a-zA-Z0-9_-]/g, "_");
+            window.downloadSTL(result, (name || "keycap") + "-engraved.stl");
+            setStatus("Download ready. You can engrave another icon.", "success");
+        } catch (error) {
+            if (currentJob === job && dialog.open) {
+                setStatus(error.message || "Unable to generate the STL.", "error");
+            }
+        } finally {
+            if (currentJob === job) generateButton.disabled = false;
+        }
+    });
+}
+
+setupKeycapEngraver();

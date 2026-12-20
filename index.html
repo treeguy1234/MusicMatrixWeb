@@ -2,6 +2,7 @@
 <html lang="en">
     <head>
         <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>MusicMatrix Code Generator</title>
         <link rel="icon" href="./favicon.png" />
         <link rel="stylesheet" href="./style.css" />
@@ -13,6 +14,7 @@
                 <div class="sub">Drag and drop the icons to assign shortcuts</div>
             </div>
             <div>
+                <button id="openEngraverButton" type="button">Engrave keycap</button>
                 <button id="exportCPPButton">Export .cpp</button>
                 <button id="exportINOButton">Export .ino</button>
                 <button id="exportZIPButton">Export .zip</button>
@@ -35,9 +37,46 @@
             <span>•</span>
             <a href="https://github.com/treeguy1234/MusicMatrixWeb">View on GitHub</a>
         </footer>
+        <dialog id="engraverDialog" aria-labelledby="engraverTitle">
+            <div class="engraver-heading">
+                <div>
+                    <h2 id="engraverTitle">Engrave a keycap</h2>
+                    <p>Turn an SVG icon into a printable keycap.</p>
+                </div>
+                <button id="closeEngraverButton" type="button" aria-label="Close engraver" autofocus>×</button>
+            </div>
+            <form id="engraverForm">
+                <div class="engraver-layout">
+                    <div class="engraver-preview" aria-label="Artwork preview">
+                        <div class="engraver-preview-face">
+                            <img id="engraverPreview" alt="Selected SVG artwork" hidden />
+                            <span id="engraverPlaceholder">Select an SVG</span>
+                        </div>
+                        <span>13.6 × 13.6 mm artwork area</span>
+                    </div>
+                    <div class="engraver-settings">
+                        <label for="engraverIcon">Assigned shortcut icon</label>
+                        <select id="engraverIcon">
+                            <option value="">Choose an assigned icon</option>
+                        </select>
+                        <label for="engraverSVG">Or upload an SVG</label>
+                        <input id="engraverSVG" type="file" accept=".svg,image/svg+xml" />
+                        <label for="engraverDepth">Engraving depth (mm)</label>
+                        <input id="engraverDepth" type="number" min="0" max="3" step="any" value="1.5" required />
+                        <label class="engraver-check">
+                            <input id="engraverDarkMask" type="checkbox" />
+                            Ignore white background (dark artwork)
+                        </label>
+                    </div>
+                </div>
+                <p id="engraverStatus" class="engraver-status" role="status" aria-live="polite"></p>
+                <button id="generateEngravingButton" type="submit">Download engraved STL</button>
+            </form>
+        </dialog>
         <script src="jszip.min.js"></script>
         <!--Keep scripts below JSZip-->
         <script src="./musescore_shortcuts.js"></script>
+        <script src="./engraveKeycap.standalone.js"></script>
         <script src="./main.js"></script>
         <script src="./Source/main.cpp.js"></script>
         <script src="./Source/MusicMatrix.ino.js"></script>

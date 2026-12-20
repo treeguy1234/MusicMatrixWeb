@@ -67,7 +67,7 @@ To add, remove, or re-map a shortcut, edit this file directly. The sidebar will 
 
 This tool is built specifically for the **MusicMatrix** macro pad:
 
--   4×8 button grid (32 macros) + a 7-key piano section
+-   4×8 button grid (32 macros)
 -   ESP32-S3 SuperMini (with `USBHIDKeyboard.h`)
 -   Cherry MX–compatible switches, diode matrix wiring
 
