@@ -68,7 +68,7 @@ To add, remove, or re-map a shortcut, edit this file directly. The sidebar will 
 This tool is built specifically for the **MusicMatrix** macro pad:
 
 -   4×8 button grid (32 macros) + a 7-key piano section
--   Arduino Leonardo or Arduino Uno R4 WiFi (native USB HID via `Keyboard.h`)
+-   ESP32-S3 SuperMini (with `USBHIDKeyboard.h`)
 -   Cherry MX–compatible switches, diode matrix wiring
 
 Hardware design files and firmware live in a separate repo (I'm still making it)
@@ -107,7 +107,7 @@ If you spot a bug or have an idea but don't want to implement it yourself, feel 
 -   Musical icons extracted from [Bravura](https://github.com/steinbergmedia/bravura), the SMuFL-compliant music font by Steinberg, licensed under the SIL Open Font License.
 -   Shortcut reference from the official [MuseScore Studio Handbook](https://musescore.org/en/handbook/4).
 -   Some icons/parts of icons from [Google Fonts](https://fonts.google.com/icons)
--   The initial shortcut list was created by AI (Claude)
+-   The initial shortcut list was created by Claude and parts of the website (like the 3D editing part) by ChatGPT-6.2
 
 ## License
 
