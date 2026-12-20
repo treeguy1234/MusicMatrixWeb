@@ -152,7 +152,7 @@ const shortcuts = {
     { title: "Zoom to 100%", description: "Reset zoom to 100%", shortkey1: "Ctrl", shortkey2: "0", shortkey3: "", icon: null },
     { title: "Show/Hide Timeline", description: "Toggle the timeline panel", shortkey1: "F12", shortkey2: "", shortkey3: "", icon: "./Icons/MuseScore/TimelinePanel.svg" },
     { title: "Full Screen", description: "Toggle full screen mode", shortkey1: "F11", shortkey2: "", shortkey3: "", icon: "./Icons/MuseScore/Fullscreen.svg" },
-    { title: "Ctrl", description: "Press the Ctrl key", shortkey1: "Ctrl", shortkey2: "", shortkey3: "", icon: null },
+    { title: "Ctrl", description: "Press the Ctrl (Controll) key", shortkey1: "Ctrl", shortkey2: "", shortkey3: "", icon: null },
     { title: "Shift", description: "Press the Shift key", shortkey1: "Shift", shortkey2: "", shortkey3: "", icon: null },
   ],
 
