@@ -71,6 +71,29 @@ This tool is built specifically for the **MusicMatrix** macro pad:
 -   ESP32-S3 SuperMini (with `USBHIDKeyboard.h`)
 -   Cherry MX–compatible switches, diode matrix wiring
 
+> [!NOTE]
+> If using PlatformIO and an ESP32-S3 SuperMini, make sure your `platformio.ini` file looks like this:
+> ```ini
+> [env:esp32-s3-supermini]
+> platform = espressif32@6.11.0
+> board = esp32-s3-devkitc-1
+> framework = arduino
+> monitor_speed = 115200
+>
+> ; --- Force the exact hardware layout detected by esptool ---
+> board_build.flash_mode = dio
+> board_upload.flash_size = 4MB
+>
+> ; --- Crucial: Force QSPI 2MB PSRAM and native USB configuration ---
+> build_flags = 
+>     -DBOARD_HAS_PSRAM
+>     -DCONFIG_SPIRAM_MODE_QUAD=1
+>     -D ARDUINO_USB_MODE=0
+>     -D ARDUINO_USB_CDC_ON_BOOT=1
+>
+> ; --- Force proper partition mapping for a 4MB flash chip ---
+> board_build.partitions = default.csv
+> ```
 Hardware design files and firmware live in a separate repo (I'm still making it)
 
 ## Roadmap
