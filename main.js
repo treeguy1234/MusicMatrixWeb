@@ -379,6 +379,12 @@ async function buildZIP() {
             }
         }
 
+        let fileBlob = await returnFileBlob(`./Models/Blank Key.stl`);
+        if (fileBlob == null) { throw new Error(`returnFileBlob(Blank Key) returned null!`); }
+        zip.file(`icons/Blank Key.stl`, fileBlob);
+        content = await zip.generateAsync({ type: "blob" });
+        console.log(`compiled ZIP for Blank Key`);
+
         downloadZIP(content, "Music_Matrix_Export.zip");
     } else {
         console.warn("Can't export ZIP. Not all of the slots are filled in!")
