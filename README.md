@@ -94,6 +94,7 @@ This tool is built specifically for the **MusicMatrix** macro pad:
 > ; --- Force proper partition mapping for a 4MB flash chip ---
 > board_build.partitions = default.csv
 > ```
+
 Hardware design files and firmware live in a separate repo (I'm still making it)
 
 ## Roadmap
