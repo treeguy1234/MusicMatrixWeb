@@ -1,4 +1,5 @@
 /*
+ * Code compiled/written by ChatGPT-6.2
  * Keycap engraving, standalone browser script.
  * Usage: <script src="engraveKeycap.standalone.js"></script>
  * await engraveKeycap(stlFile, svgFile, { depth: 0.5 });

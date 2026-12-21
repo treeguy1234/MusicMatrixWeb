@@ -1,5 +1,6 @@
 //A list of many MuseScore shortcuts
 //Any shortcut commented out means it was thought unnecessary
+//Created using Claude
 
 const shortcuts = {
   "File Operations": [

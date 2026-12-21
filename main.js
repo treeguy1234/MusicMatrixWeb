@@ -366,13 +366,17 @@ async function buildZIP() {
 
         for (const key of sortedKeys) {
             const entry = JSON.parse(localStorage[key]);
-            const name = (entry.icon).match(/([^/]+)\.svg$/)[1];
+            if (typeof entry.icon === "string" && entry.icon.length > 0) {
+                const nameMatch = entry.icon.match(/([^/]+)\.svg$/);
+                if (nameMatch == null) { continue; }
+                const name = nameMatch[1];
 
-            let fileBlob = await returnFileBlob(`./Models/MuseScore/${name}.stl`);
-            if (fileBlob == null) { throw new Error(`returnFileBlob(${name}) returned null!`); }
-            zip.file(`icons/${name}.stl`, fileBlob);
-            content = await zip.generateAsync({ type: "blob" });
-            console.log(`compiled ZIP for ${name}`);
+                let fileBlob = await returnFileBlob(`./Models/MuseScore/${name}.stl`);
+                if (fileBlob == null) { throw new Error(`returnFileBlob(${name}) returned null!`); }
+                zip.file(`icons/${name}.stl`, fileBlob);
+                content = await zip.generateAsync({ type: "blob" });
+                console.log(`compiled ZIP for ${name}`);
+            }
         }
 
         downloadZIP(content, "Music_Matrix_Export.zip");
