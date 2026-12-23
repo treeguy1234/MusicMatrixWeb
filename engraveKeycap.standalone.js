@@ -16835,10 +16835,13 @@ var KeycapEngraver = (() => {
   async function engraveKeycap(stl, svg, {
     depth,
     resolution = 1024,
-    mask = "alpha"
+    mask = "alpha",
+    scale = 1
   } = {}) {
     if (!Number.isFinite(depth) || depth <= 0 || depth >= 3)
       throw new RangeError("Engraving depth must be greater than 0 and less than 3 mm.");
+    if (!Number.isFinite(scale) || scale <= 0 || scale > 15 / 13.6)
+      throw new RangeError("Artwork size must be between 1 and 15 mm.");
     if (!Number.isInteger(resolution) || resolution < 128 || resolution > 4096)
       throw new RangeError("Resolution must be an integer from 128 to 4096.");
     if (!["alpha", "dark"].includes(mask)) throw new Error("Unknown engraving mask.");
@@ -16852,7 +16855,7 @@ var KeycapEngraver = (() => {
     if (info.width < target || info.height < target)
       throw new Error("Flat top is too small for the 13.6 mm engraving envelope.");
     const polygons = await svgRings(svg, resolution, mask);
-    const rings = fitRings(polygons, info.centerX, info.centerY, target);
+    const rings = fitRings(polygons, info.centerX, info.centerY, target * scale);
     const { Manifold, CrossSection } = await getManifold();
     const owned = [];
     const keep = (value) => (owned.push(value), value);

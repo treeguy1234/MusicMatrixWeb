@@ -1,84 +1,86 @@
 <!doctype html>
 <html lang="en">
-    <head>
-        <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>MusicMatrix Code Generator</title>
-        <link rel="icon" href="./favicon.png" />
-        <link rel="stylesheet" href="./style.css" />
-    </head>
-    <body>
-        <header>
-            <div id="left">
-                <p id="title">MusicMatrix Macro Pad Configuration</p>
-                <div class="sub">Drag and drop the icons to assign shortcuts</div>
-            </div>
-            <div>
-                <button id="openEngraverButton" type="button">Engrave keycap</button>
-                <button id="exportCPPButton">Export .cpp</button>
-                <button id="exportINOButton">Export .ino</button>
-                <button id="exportZIPButton">Export .zip</button>
-                <button id="settingsButton"><span class="emoji">🗑️</span></button>
-            </div>
-        </header>
-        <div id="app">
-            <main>
-                <div class="pad-grid" id="padGrid"></div>
-            </main>
-            <aside>
-                <p id="chipStatus"></p>
-                <input type="text" id="search" placeholder="Search for an icon..." />
-                <div id="menuContent"></div>
-            </aside>
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MusicMatrix Keycap Embosser</title>
+    <link rel="icon" href="./favicon.png" />
+    <link rel="stylesheet" href="./style.css" />
+</head>
+
+<body>
+    <header>
+        <div>
+            <p id="title">Keycap Embosser</p>
+            <div class="sub">Create an embossed STL from SVG artwork</div>
         </div>
-        <footer>
-            <img src="./TreeGuy1234.svg" />
-            <p>MusicMatrix web code builder is a website used to assist with the creation of a MusicMatrix macro pad</p>
-            <span>•</span>
-            <a href="https://github.com/treeguy1234/MusicMatrixWeb">View on GitHub</a>
-        </footer>
-        <dialog id="engraverDialog" aria-labelledby="engraverTitle">
-            <div class="engraver-heading">
-                <div>
-                    <h2 id="engraverTitle">Engrave a keycap</h2>
-                    <p>Turn an SVG icon into a printable keycap.</p>
+    </header>
+
+    <main id="app">
+        <section class="preview-panel" aria-label="Keycap artwork preview">
+            <div class="keycap-preview">
+                <div class="keycap-face">
+                    <img id="artPreview" alt="Artwork preview" hidden />
+                    <span id="previewPlaceholder">Select artwork</span>
                 </div>
-                <button id="closeEngraverButton" type="button" aria-label="Close engraver" autofocus>×</button>
             </div>
-            <form id="engraverForm">
-                <div class="engraver-layout">
-                    <div class="engraver-preview" aria-label="Artwork preview">
-                        <div class="engraver-preview-face">
-                            <img id="engraverPreview" alt="Selected SVG artwork" hidden />
-                            <span id="engraverPlaceholder">Select an SVG</span>
-                        </div>
-                        <span>13.6 × 13.6 mm artwork area</span>
-                    </div>
-                    <div class="engraver-settings">
-                        <label for="engraverIcon">Assigned shortcut icon</label>
-                        <select id="engraverIcon">
-                            <option value="">Choose an assigned icon</option>
-                        </select>
-                        <label for="engraverSVG">Or upload an SVG</label>
-                        <input id="engraverSVG" type="file" accept=".svg,image/svg+xml" />
-                        <label for="engraverDepth">Engraving depth (mm)</label>
-                        <input id="engraverDepth" type="number" min="0" max="3" step="any" value="1.5" required />
-                        <label class="engraver-check">
-                            <input id="engraverDarkMask" type="checkbox" />
-                            Ignore white background (dark artwork)
-                        </label>
-                    </div>
+            <p class="artwork-size">15 × 15 mm artwork area</p>
+        </section>
+
+        <section class="settings-panel" aria-labelledby="settingsTitle">
+            <div class="panel-heading">
+                <p class="eyebrow">Artwork source</p>
+                <h1 id="settingsTitle">Choose a keycap icon</h1>
+            </div>
+
+            <label for="iconSearch">Search icons</label>
+            <input id="iconSearch" type="search" placeholder="Search for an icon..." autocomplete="off" />
+
+            <div id="iconGrid" class="icon-grid" aria-label="Available keycap icons"></div>
+
+            <div class="divider"><span>or</span></div>
+
+            <label for="svgUpload">Upload an SVG</label>
+            <input id="svgUpload" type="file" accept=".svg,image/svg+xml" />
+
+            <div class="settings-row">
+                <div class="field">
+                    <label for="embossDepth">Emboss depth (mm)</label>
+                    <input placeholder="Enter a number. 0 < n < 3" id="embossDepth" type="number" min="0" max="3"
+                        step="0.1" value="1.5" required />
                 </div>
-                <p id="engraverStatus" class="engraver-status" role="status" aria-live="polite"></p>
-                <button id="generateEngravingButton" type="submit">Download engraved STL</button>
-            </form>
-        </dialog>
-        <script src="jszip.min.js"></script>
-        <!--Keep scripts below JSZip-->
-        <script src="./musescore_shortcuts.js"></script>
-        <script src="./engraveKeycap.standalone.js"></script>
-        <script src="./main.js"></script>
-        <script src="./Source/main.cpp.js"></script>
-        <script src="./Source/MusicMatrix.ino.js"></script>
-    </body>
+                <label class="check-field">
+                    <input id="darkMask" type="checkbox" />
+                    <span>Ignore white background</span>
+                </label>
+            </div>
+
+            <div class="adjustments-row">
+                <div class="field">
+                    <label for="artworkSize">Artwork size <span id="artworkSizeValue">13.6 mm</span></label>
+                    <input id="artworkSize" type="range" min="1" max="15" step="0.1" value="13.6" />
+                </div>
+                <div class="field">
+                    <label for="artworkThickness">Thickness <span id="artworkThicknessValue">0.0 mm</span></label>
+                    <input id="artworkThickness" type="range" min="0" max="1.5" step="0.1" value="0" />
+                </div>
+            </div>
+
+            <p id="status" class="status" role="status" aria-live="polite"></p>
+            <button id="downloadButton" type="button" disabled>Download embossed STL</button>
+        </section>
+    </main>
+
+    <footer>
+        <img src="./TreeGuy1234.svg" alt="" />
+        <p class="footerText">Keycap Embosser</p><span id="bulletDivider">·</span><a class="footerText"
+            href="https://treeguy1234.github.io/MusicMatrixWeb/">View on Github</a>
+    </footer>
+
+    <script src="./musescore_shortcuts.js"></script>
+    <script src="./engraveKeycap.standalone.js"></script>
+    <script src="./main.js"></script>
+</body>
+
 </html>
