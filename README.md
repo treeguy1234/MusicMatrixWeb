@@ -27,3 +27,7 @@ Open `index.html` directly or serve the project with any static file server.
 - `Icons/MuseScore/` - SVG icon library
 - `Models/Blank Key.stl` - base keycap model
 - `Fonts/NotoSerif.ttf` - interface font
+
+## License
+
+This project is under a [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) license.
