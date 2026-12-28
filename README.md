@@ -15,7 +15,8 @@ A browser-based tool for creating an embossed STL keycap from an SVG icon or a c
 
 ## Use
 
-Open `index.html` directly or serve the project with any static file server.
+- Serve the project with any static file server to add custom shortcuts and change the code
+- Go to https://treeguy1234.github.io/MusicMatrixWeb/ for a prehosted and simple experience
 
 ## Project Files
 
